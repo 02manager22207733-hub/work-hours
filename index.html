@@ -34,18 +34,20 @@ tr.we td{background:var(--we)}
 .menu{display:grid;gap:10px;margin-top:12px}.menu button{padding:16px;font-size:17px;text-align:left;border-radius:12px}
 .hl{font-size:11px;color:var(--bad);font-weight:500}.hl.mk{color:#b7791f}tr.hd td{background:var(--hd)}
 h2{font-size:15px;margin:0 0 8px}.bk{margin-bottom:8px}.stats.big .stat b{font-size:26px}
+#lock{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#lock[hidden]{display:none}
 .big{font-variant-numeric:tabular-nums;font-weight:600}
 textarea{width:100%;min-height:70px}
 </style>
 </head>
 <body>
+<div id="lock" hidden><h2>請輸入密碼</h2><input type="password" id="lk" autocomplete="current-password"><button class="p" id="lkb">解鎖</button><div class="mut" id="lkm"></div><button data-go="">回首頁</button></div>
 <main>
 <h1>工作時間計算表</h1>
 <div class="mut" id="sync" style="margin:-6px 0 10px"></div>
 <div class="card row" id="mnav" style="justify-content:center"><button id="prev">‹ 上月</button><input type="month" id="mon"><button id="next">下月 ›</button></div>
 
 <section id="v_home">
-<img id="hero" src="header.jpg" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:12px" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='header.png'}else this.style.display='none'">
+<img id="hero" alt="" style="display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto 12px;border-radius:12px" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='header.png?v='+Date.now()}else this.style.display='none'">
 <div class="stats big" id="stats"></div>
 <div class="menu">
 <button data-go="set">⚙️ 設定</button>
@@ -56,7 +58,7 @@ textarea{width:100%;min-height:70px}
 
 <section id="v_entry" hidden>
 <button class="bk" data-go="">‹ 返回</button>
-<div class="mut" id="esum" style="margin-bottom:8px"></div>
+<div class="stats big" id="esum" style="margin-bottom:10px"></div>
 <div class="card wrap"><table>
 <thead><tr><th>日期</th><th>上下班時段</th><th>類型</th><th>倍率</th><th>時數</th><th>備註</th></tr></thead>
 <tbody id="tb"></tbody>
@@ -85,6 +87,10 @@ textarea{width:100%;min-height:70px}
 </div>
 <div class="row" style="margin-top:10px"><button class="p" id="g_s">儲存並同步</button></div>
 <p class="mut">權杖只存在這台裝置的瀏覽器，不會寫進頁面或儲存庫。</p></div>
+<div class="card"><h2>密碼鎖</h2><div class="row">
+<label>新密碼<input type="password" id="pw1" autocomplete="new-password"></label>
+<label>需要密碼的時機<select id="pws"><option value="all">開啟網頁時</option><option value="set">只有開啟設定時</option></select></label>
+</div><div class="row" style="margin-top:10px"><button class="p" id="pwsave">儲存密碼</button><button id="pwdel">移除密碼</button><span class="mut" id="pwmsg"></span></div></div>
 <div class="card"><h2>匯出檔案</h2><div class="row">
 <button id="x_m">匯出本月 Excel</button><button id="x_y">匯出全年 Excel</button><button id="x_a">匯出歷年 Excel</button><button id="copy">複製本月摘要</button>
 </div></div>
@@ -125,7 +131,7 @@ var j=await r.json();sha=j.content.sha;dirty={};sd=0}
 async function sync(){
 if(!ok()){stat("未設定雲端同步");return}
 if(busy)return;busy=true;stat("同步中…");
-try{await pull();if(Object.keys(dirty).length||sd||sha===null)await push();
+try{await pull();syncLock();if(Object.keys(dirty).length||sd||sha===null)await push();
 fillSet();render();var n=new Date();stat("已同步 "+pad(n.getHours())+":"+pad(n.getMinutes()))}
 catch(e){stat("同步失敗："+e.message,1)}
 busy=false}
@@ -173,7 +179,12 @@ function needCal(Y){if(CL[Y])return;CL[Y]=1;var ck="wh_cal_"+Y,c=null;try{c=JSON
 var fresh=Y>=new Date().getFullYear();
 if(c&&(!fresh||Date.now()-c.t<6048e5)){Object.assign(CAL,c.d);return}
 fetch("https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar/data/"+Y+".json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){var d={};a.forEach(function(x){if(x.description){var k=x.date.slice(0,4)+"-"+x.date.slice(4,6)+"-"+x.date.slice(6);d[k]=[x.isHoliday?1:0,x.description]}});Object.assign(CAL,d);try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),d:d}))}catch(e){}render()}).catch(function(){if(c)Object.assign(CAL,c.d);CL[Y]=0})}
-function show(){var v=(location.hash||"").slice(1);if(["entry","set","leave"].indexOf(v)<0)v="home";["home","entry","set","leave"].forEach(function(x){document.getElementById("v_"+x).hidden=x!==v});document.getElementById("mnav").hidden=v==="set"||v==="leave";window.scrollTo(0,0)}
+function lockInfo(){try{return JSON.parse(localStorage.getItem("wh_lock"))}catch(e){return null}}
+function unl(){try{return sessionStorage.getItem("wh_ok")==="1"}catch(e){return false}}
+function syncLock(){try{if(S.set.pw)localStorage.setItem("wh_lock",JSON.stringify(S.set.pw));else localStorage.removeItem("wh_lock")}catch(e){}}
+async function hp(pw,s){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s+pw));return Array.from(new Uint8Array(b)).map(function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
+function gate(){var L=lockInfo(),v=(location.hash||"").slice(1),need=!!L&&!unl()&&(L.sc==="all"||v==="set"),e=document.getElementById("lock");e.hidden=!need;if(need)setTimeout(function(){document.getElementById("lk").focus()},50)}
+function show(){var v=(location.hash||"").slice(1);if(["entry","set","leave"].indexOf(v)<0)v="home";["home","entry","set","leave"].forEach(function(x){document.getElementById("v_"+x).hidden=x!==v});document.getElementById("mnav").hidden=v==="set"||v==="leave";window.scrollTo(0,0);gate()}
 function sched(){if(!ok())return;clearTimeout(tm);tm=setTimeout(sync,1500)}
 function fillSet(){var g=function(i){return document.getElementById(i)};g("hire").value=S.set.hire||"";g("rate").value=S.set.rate||"";g("hpd").value=S.set.hpd||8;g("hol").value=S.set.hol||"";g("note").value=S.set.note||""}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
@@ -216,8 +227,8 @@ rows+='<tr class="'+rc(k,wd)+'"><td class="big">'+pad(M)+"/"+pad(i)+" <span clas
 document.getElementById("tb").innerHTML=rows;
 var pay=Math.round(wt/60*rate);
 document.getElementById("stats").innerHTML=
-st("本月上班天數",days+" 天")+st("總工時",hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）")+st("薪水",rate?pay.toLocaleString()+" 元":"請先設定時薪");
-document.getElementById("esum").textContent="本月上班 "+days+" 天，共 "+hm(tot)+"（計薪 "+(wt/60).toFixed(2)+" 小時）";
+st("本月上班天數",days+" 天")+st("總工時",hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）")+"";
+document.getElementById("esum").innerHTML=st("本月薪水",rate?pay.toLocaleString()+" 元":"請先設定時薪")+st("計薪時數",(wt/60).toFixed(2)+" 小時");
 window._sum="【"+cur+" 工時摘要】\n上班天數："+days+" 天\n總工時："+hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）\n計薪時數："+(wt/60).toFixed(2)+" 小時\n預估薪資："+pay+" 元\n本月年假："+lv+" 小時";
 leave(Y,hpd,rate)}
 function st(a,b){return'<div class="stat"><b>'+b+"</b><span>"+a+"</span></div>"}
@@ -247,6 +258,14 @@ document.body.addEventListener("click",function(e){var g=e.target.closest&&e.tar
 window.addEventListener("hashchange",show);
 $("yp").onclick=function(){cur=(+cur.slice(0,4)-1)+cur.slice(4);$("mon").value=cur;render()};
 $("yn").onclick=function(){cur=(+cur.slice(0,4)+1)+cur.slice(4);$("mon").value=cur;render()};
+$("lkb").onclick=async function(){var L=lockInfo();if(!L)return gate();if(await hp($("lk").value,L.s)===L.h){try{sessionStorage.setItem("wh_ok","1")}catch(e){}$("lk").value="";$("lkm").textContent="";gate()}else $("lkm").textContent="密碼錯誤"};
+$("lk").onkeydown=function(e){if(e.key==="Enter")$("lkb").click()};
+$("pws").value=(lockInfo()||{}).sc||"all";
+$("pwsave").onclick=async function(){var p=$("pw1").value,L=lockInfo(),m=$("pwmsg");if(!p&&!L){m.textContent="請先輸入密碼";return}
+var o=L||{};o.sc=$("pws").value;if(p){o.s=Math.random().toString(36).slice(2)+Date.now();o.h=await hp(p,o.s)}
+S.set.pw=o;sd=1;save();try{localStorage.setItem("wh_lock",JSON.stringify(o));sessionStorage.setItem("wh_ok","1")}catch(e){}$("pw1").value="";m.textContent="已儲存"};
+$("pwdel").onclick=function(){delete S.set.pw;sd=1;save();try{localStorage.removeItem("wh_lock")}catch(e){}$("pwmsg").textContent="已移除密碼"};
+$("hero").src="header.jpg?v="+Date.now();
 show();
 var tb=$("tb");
 tb.onchange=function(e){var t=e.target,k=t.dataset.k;if(!k)return;
