@@ -5,9 +5,9 @@
 <title>工作時間計算表</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--tx:#1f2328;--mut:#6b7280;--bd:#e0ded6;--ac:#2f6f5e;--ac2:#e6f0ec;--we:#faf3e3;--bad:#b4402f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151716;--card:#1e2120;--tx:#e8e8e3;--mut:#9aa09b;--bd:#343836;--ac:#6fc2a8;--ac2:#243a33;--we:#2b2820;--bad:#e58a7a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#151716;--card:#1e2120;--tx:#e8e8e3;--mut:#9aa09b;--bd:#343836;--ac:#6fc2a8;--ac2:#243a33;--we:#2b2820;--bad:#e58a7a;color-scheme:dark}
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1f2328;--mut:#6b7280;--bd:#e0ded6;--ac:#2f6f5e;--ac2:#e6f0ec;--we:#faf3e3;--hd:#fbe9e6;--bad:#b4402f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151716;--card:#1e2120;--tx:#e8e8e3;--mut:#9aa09b;--bd:#343836;--ac:#6fc2a8;--ac2:#243a33;--we:#2b2820;--hd:#3a2623;--bad:#e58a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#151716;--card:#1e2120;--tx:#e8e8e3;--mut:#9aa09b;--bd:#343836;--ac:#6fc2a8;--ac2:#243a33;--we:#2b2820;--hd:#3a2623;--bad:#e58a7a;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 main{max-width:980px;margin:0 auto;padding:16px}
@@ -31,6 +31,9 @@ tr.we td{background:var(--we)}
 .per{display:flex;align-items:center;gap:4px;margin-bottom:3px;flex-wrap:wrap}
 .x{padding:2px 7px;color:var(--bad)}
 .mut{color:var(--mut);font-size:13px}
+.menu{display:grid;gap:10px;margin-top:12px}.menu button{padding:16px;font-size:17px;text-align:left;border-radius:12px}
+.hl{font-size:11px;color:var(--bad);font-weight:500}.hl.mk{color:#b7791f}tr.hd td{background:var(--hd)}
+h2{font-size:15px;margin:0 0 8px}.bk{margin-bottom:8px}.stats.big .stat b{font-size:26px}
 .big{font-variant-numeric:tabular-nums;font-weight:600}
 textarea{width:100%;min-height:70px}
 </style>
@@ -38,50 +41,60 @@ textarea{width:100%;min-height:70px}
 <body>
 <main>
 <h1>工作時間計算表</h1>
+<div class="mut" id="sync" style="margin:-6px 0 10px"></div>
+<div class="card row" id="mnav" style="justify-content:center"><button id="prev">‹ 上月</button><input type="month" id="mon"><button id="next">下月 ›</button></div>
 
-<details class="card" id="set">
-<summary>設定（到職日、時薪、假日倍率）</summary>
-<div class="row" style="margin-top:10px">
+<section id="v_home">
+<img id="hero" src="header.jpg" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:12px" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='header.png'}else this.style.display='none'">
+<div class="stats big" id="stats"></div>
+<div class="menu">
+<button data-go="set">⚙️ 設定</button>
+<button data-go="entry">🕘 輸入上班時數</button>
+<button data-go="leave">🏖️ 年假</button>
+</div>
+</section>
+
+<section id="v_entry" hidden>
+<button class="bk" data-go="">‹ 返回</button>
+<div class="mut" id="esum" style="margin-bottom:8px"></div>
+<div class="card wrap"><table>
+<thead><tr><th>日期</th><th>上下班時段</th><th>類型</th><th>倍率</th><th>時數</th><th>備註</th></tr></thead>
+<tbody id="tb"></tbody>
+</table></div>
+<p class="mut">日期下方的說明來自行政機關辦公日曆表（紅字為放假，橘字為補班）。</p>
+</section>
+
+<section id="v_set" hidden>
+<button class="bk" data-go="">‹ 返回</button>
+<div class="card"><h2>基本設定</h2><div class="row">
 <label>到職日<input type="date" id="hire"></label>
 <label>時薪（元）<input type="number" id="rate" min="0" step="0.1"></label>
 <label>每日標準時數<input type="number" id="hpd" min="1" max="24" step="0.5"></label>
-</div>
-<label style="margin-top:10px">特定假日倍率（每行一筆：日期 倍率，例如 2026-12-25 1.5）
-<textarea id="hol" placeholder="2026-02-17 1.5&#10;2026-02-28 1.25"></textarea></label>
-</details>
-
-<details class="card" id="cloud">
-<summary>雲端同步（GitHub）</summary>
-<div class="row" style="margin-top:10px">
+</div></div>
+<div class="card"><h2>假日倍率</h2>
+<label>每行一筆：日期 倍率，例如 2026-12-25 1.5
+<textarea id="hol" placeholder="2026-02-17 1.5&#10;2026-02-28 1.25"></textarea></label></div>
+<div class="card"><h2>特殊備註</h2>
+<textarea id="note" placeholder="例如：年假換薪於每年 12 月統一發"></textarea></div>
+<div class="card"><h2>雲端同步（GitHub）</h2>
+<div class="row">
 <label>GitHub 帳號<input id="g_o" autocapitalize="none" autocomplete="off"></label>
 <label>私人儲存庫名稱<input id="g_r" autocapitalize="none" autocomplete="off"></label>
 <label>資料檔路徑<input id="g_p" placeholder="data.json" autocapitalize="none"></label>
 <label>存取權杖<input id="g_t" type="password" autocomplete="off"></label>
 </div>
 <div class="row" style="margin-top:10px"><button class="p" id="g_s">儲存並同步</button></div>
-<p class="mut">權杖只存在這台裝置的瀏覽器，不會寫進頁面或儲存庫。</p>
-</details>
+<p class="mut">權杖只存在這台裝置的瀏覽器，不會寫進頁面或儲存庫。</p></div>
+<div class="card"><h2>匯出檔案</h2><div class="row">
+<button id="x_m">匯出本月 Excel</button><button id="x_y">匯出全年 Excel</button><button id="x_a">匯出歷年 Excel</button><button id="copy">複製本月摘要</button>
+</div></div>
+</section>
 
-<div class="card row" style="justify-content:space-between">
-<div class="row">
-<button id="prev">‹ 上月</button>
-<input type="month" id="mon">
-<button id="next">下月 ›</button>
-</div>
-<div class="row"><span class="mut" id="sync"></span><button id="x_m">匯出本月 Excel</button><button id="x_y">匯出全年 Excel</button><button id="x_a">匯出歷年 Excel</button><button id="copy">複製本月摘要</button></div>
-</div>
-
-<div class="card"><div class="stats" id="stats"></div></div>
-
-<div class="card wrap">
-<table>
-<thead><tr><th>日期</th><th>上下班時段</th><th>類型</th><th>倍率</th><th>時數</th><th>備註</th></tr></thead>
-<tbody id="tb"></tbody>
-</table>
-</div>
-
+<section id="v_leave" hidden>
+<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="bk" data-go="">‹ 返回</button><div class="row"><button id="yp">‹</button><b id="yl"></b><button id="yn">›</button></div></div>
 <div class="card" id="leave"></div>
-<p class="mut">資料只存在這台裝置的瀏覽器裡，不會上傳。午休不扣除；跨午夜的時段（例如 22:00–02:00）會自動加 24 小時計算。</p>
+</section>
+<p class="mut">資料存在這台裝置的瀏覽器；設定雲端同步後會自動備份到你的 GitHub 私人儲存庫。午休不扣除，跨午夜的時段會自動加 24 小時。</p>
 </main>
 <script>
 (function(){
@@ -152,8 +165,17 @@ sh.push(["年假",lv,[8,10,12,10,10,12]]);
 sh.forEach(function(a){var ws=XLSX.utils.aoa_to_sheet(a[1]);ws["!cols"]=a[2].map(function(x){return{wch:x}});XLSX.utils.book_append_sheet(wb,ws,a[0])});
 XLSX.writeFile(wb,"工時_"+(mode==="all"?"歷年":whole?Y0:cur)+".xlsx")}
 //EXPORT_END
+var CAL={},CL={};
+function isOff(k){var c=CAL[k];if(c)return !!c[0];var w=new Date(k+"T00:00:00").getDay();return w===0||w===6}
+function lbl(k){var c=CAL[k];return c&&c[1]?'<div class="hl'+(c[0]?"":" mk")+'">'+esc(c[1])+"</div>":""}
+function rc(k,wd){var c=CAL[k];return c&&c[0]&&c[1]?"hd":(wd===0||wd===6?"we":"")}
+function needCal(Y){if(CL[Y])return;CL[Y]=1;var ck="wh_cal_"+Y,c=null;try{c=JSON.parse(localStorage.getItem(ck))}catch(e){}
+var fresh=Y>=new Date().getFullYear();
+if(c&&(!fresh||Date.now()-c.t<6048e5)){Object.assign(CAL,c.d);return}
+fetch("https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar/data/"+Y+".json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){var d={};a.forEach(function(x){if(x.description){var k=x.date.slice(0,4)+"-"+x.date.slice(4,6)+"-"+x.date.slice(6);d[k]=[x.isHoliday?1:0,x.description]}});Object.assign(CAL,d);try{localStorage.setItem(ck,JSON.stringify({t:Date.now(),d:d}))}catch(e){}render()}).catch(function(){if(c)Object.assign(CAL,c.d);CL[Y]=0})}
+function show(){var v=(location.hash||"").slice(1);if(["entry","set","leave"].indexOf(v)<0)v="home";["home","entry","set","leave"].forEach(function(x){document.getElementById("v_"+x).hidden=x!==v});document.getElementById("mnav").hidden=v==="set"||v==="leave";window.scrollTo(0,0)}
 function sched(){if(!ok())return;clearTimeout(tm);tm=setTimeout(sync,1500)}
-function fillSet(){var g=function(i){return document.getElementById(i)};g("hire").value=S.set.hire||"";g("rate").value=S.set.rate||"";g("hpd").value=S.set.hpd||8;g("hol").value=S.set.hol||""}
+function fillSet(){var g=function(i){return document.getElementById(i)};g("hire").value=S.set.hire||"";g("rate").value=S.set.rate||"";g("hpd").value=S.set.hpd||8;g("hol").value=S.set.hol||"";g("note").value=S.set.note||""}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S)S={set:{hire:"",rate:"",hpd:8,hol:"",ov:{}},days:{}};
 S.set.ov=S.set.ov||{}}
@@ -163,7 +185,7 @@ function hm(m){m=Math.round(m);return Math.floor(m/60)+":"+pad(m%60)}
 function mins(t){var a=t.split(":");return +a[0]*60+ +a[1]}
 function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function hols(){var o={};(S.set.hol||"").split("\n").forEach(function(l){var m=l.trim().match(/^(\d{4}-\d{2}-\d{2})\s+([\d.]+)/);if(m)o[m[1]]=+m[2]});return o}
-function getDay(k){return S.days[k]||{t:"w",p:[["",""]],m:"a",n:"",lh:null}}
+function getDay(k){return S.days[k]||{t:isOff(k)?"r":"w",p:[["",""]],m:"a",n:"",lh:null}}
 function dayMin(d){if(d.t!=="w")return 0;var s=0;d.p.forEach(function(p){if(p[0]&&p[1]){var x=mins(p[1])-mins(p[0]);if(x<0)x+=1440;s+=x}});return s}
 function entitle(Y){
 if(S.set.ov[Y]!=null&&S.set.ov[Y]!=="")return +S.set.ov[Y];
@@ -173,7 +195,7 @@ if(y===0){var e=new Date(h);e.setMonth(e.getMonth()+6);return e<=new Date(Y,11,3
 if(y>=10)return Math.min(30,15+y-10);if(y>=5)return 15;if(y>=3)return 14;if(y===2)return 10;return 7}
 function render(){
 var hl=hols(),Y=+cur.slice(0,4),M=+cur.slice(5,7),n=new Date(Y,M,0).getDate(),rate=+S.set.rate||0,hpd=+S.set.hpd||8;
-var rows="",tot=0,wt=0,days=0,lv=0;
+needCal(Y);var rows="",tot=0,wt=0,days=0,lv=0;
 for(var i=1;i<=n;i++){
 var k=cur+"-"+pad(i),dt=new Date(Y,M-1,i),wd=dt.getDay(),d=getDay(k);
 var mult=d.m==="a"?(hl[k]||1):+d.m,mm=dayMin(d);
@@ -183,10 +205,10 @@ var cell="";
 if(d.t==="w"){d.p.forEach(function(p,j){cell+='<div class="per"><input type="time" data-k="'+k+'" data-j="'+j+'" data-c="0" value="'+p[0]+'">–<input type="time" data-k="'+k+'" data-j="'+j+'" data-c="1" value="'+p[1]+'">'+(d.p.length>1?'<button class="x" data-a="rm" data-k="'+k+'" data-j="'+j+'">×</button>':'')+'</div>'});
 cell+='<button data-a="add" data-k="'+k+'">＋ 時段</button>'}
 else if(d.t==="l"){cell='<label style="flex-direction:row;align-items:center">年假時數 <input type="number" step="0.5" min="0" data-k="'+k+'" data-f="lh" value="'+(d.lh==null?hpd:d.lh)+'"></label>'}
-else cell='<span class="mut">休息</span>';
+else cell='<span class="mut">休息</span> <button data-a="ot" data-k="'+k+'">＋ 加班</button>';
 function opt(v,l,c){return'<option value="'+v+'"'+(c===v?" selected":"")+">"+l+"</option>"}
 var autoLbl="依設定"+(hl[k]?"（"+hl[k]+"）":"");
-rows+='<tr class="'+(wd===0||wd===6?"we":"")+'"><td class="big">'+pad(M)+"/"+pad(i)+" <span class='mut'>"+WD[wd]+"</span></td><td>"+cell+"</td>"
+rows+='<tr class="'+rc(k,wd)+'"><td class="big">'+pad(M)+"/"+pad(i)+" <span class='mut'>"+WD[wd]+"</span>"+lbl(k)+(d.t==="w"&&mm>0&&isOff(k)?'<div class="hl">加班</div>':"")+"</td><td>"+cell+"</td>"
 +'<td><select data-k="'+k+'" data-f="t">'+opt("w","上班",d.t)+opt("r","休",d.t)+opt("l","年假",d.t)+"</select></td>"
 +'<td><select data-k="'+k+'" data-f="m">'+opt("a",autoLbl,d.m)+opt("1","1 倍",d.m)+opt("1.25","1.25 倍",d.m)+opt("1.5","1.5 倍",d.m)+"</select></td>"
 +'<td class="big">'+(d.t==="w"&&mm?hm(mm)+'<div class="mut">'+(mm/60).toFixed(2)+"</div>":"")+"</td>"
@@ -194,11 +216,12 @@ rows+='<tr class="'+(wd===0||wd===6?"we":"")+'"><td class="big">'+pad(M)+"/"+pad
 document.getElementById("tb").innerHTML=rows;
 var pay=Math.round(wt/60*rate);
 document.getElementById("stats").innerHTML=
-st("上班天數",days+" 天")+st("總工時",hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）")+st("計薪時數（含倍率）",(wt/60).toFixed(2)+" 小時")+st("預估薪資",rate?pay.toLocaleString()+" 元":"請先設定時薪")+st("本月請年假",lv+" 小時");
+st("本月上班天數",days+" 天")+st("總工時",hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）")+st("薪水",rate?pay.toLocaleString()+" 元":"請先設定時薪");
+document.getElementById("esum").textContent="本月上班 "+days+" 天，共 "+hm(tot)+"（計薪 "+(wt/60).toFixed(2)+" 小時）";
 window._sum="【"+cur+" 工時摘要】\n上班天數："+days+" 天\n總工時："+hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）\n計薪時數："+(wt/60).toFixed(2)+" 小時\n預估薪資："+pay+" 元\n本月年假："+lv+" 小時";
 leave(Y,hpd,rate)}
 function st(a,b){return'<div class="stat"><b>'+b+"</b><span>"+a+"</span></div>"}
-function leave(Y,hpd,rate){
+function leave(Y,hpd,rate){document.getElementById("yl").textContent=Y+" 年";
 var days=entitle(Y),hrs=days*hpd,used=0;
 Object.keys(S.days).forEach(function(k){if(k.slice(0,4)==Y&&S.days[k].t==="l")used+=(S.days[k].lh==null?hpd:+S.days[k].lh)});
 var left=hrs-used,h=new Date(S.set.hire),now=new Date(),ys="";
@@ -210,8 +233,8 @@ document.getElementById("leave").innerHTML="<b>"+Y+" 年假</b> <span class='mut
 document.getElementById("ov").onchange=function(){S.set.ov[Y]=this.value;sd=1;save();render()}}
 function bind(){
 var $=function(i){return document.getElementById(i)};
-$("hire").value=S.set.hire;$("rate").value=S.set.rate;$("hpd").value=S.set.hpd;$("hol").value=S.set.hol;
-[["hire","hire"],["rate","rate"],["hpd","hpd"],["hol","hol"]].forEach(function(a){$(a[0]).onchange=function(){S.set[a[1]]=this.value;sd=1;save();render()}});
+$("hire").value=S.set.hire;$("rate").value=S.set.rate;$("hpd").value=S.set.hpd;$("hol").value=S.set.hol;$("note").value=S.set.note||"";
+[["hire","hire"],["rate","rate"],["hpd","hpd"],["hol","hol"],["note","note"]].forEach(function(a){$(a[0]).onchange=function(){S.set[a[1]]=this.value;sd=1;save();render()}});
 $("mon").value=cur;
 $("mon").onchange=function(){if(this.value){cur=this.value;render()}};
 function shift(x){var Y=+cur.slice(0,4),M=+cur.slice(5,7)+x;var d=new Date(Y,M-1,1);cur=d.getFullYear()+"-"+pad(d.getMonth()+1);$("mon").value=cur;render()}
@@ -220,6 +243,11 @@ $("copy").onclick=function(){var b=this;try{navigator.clipboard.writeText(window
 $("x_m").onclick=function(){loadX(function(){exportX("m")})};
 $("x_y").onclick=function(){loadX(function(){exportX("y")})};
 $("x_a").onclick=function(){loadX(function(){exportX("all")})};
+document.body.addEventListener("click",function(e){var g=e.target.closest&&e.target.closest("[data-go]");if(g)location.hash=g.dataset.go});
+window.addEventListener("hashchange",show);
+$("yp").onclick=function(){cur=(+cur.slice(0,4)-1)+cur.slice(4);$("mon").value=cur;render()};
+$("yn").onclick=function(){cur=(+cur.slice(0,4)+1)+cur.slice(4);$("mon").value=cur;render()};
+show();
 var tb=$("tb");
 tb.onchange=function(e){var t=e.target,k=t.dataset.k;if(!k)return;
 var d=S.days[k]||(S.days[k]=getDay(k));
@@ -228,7 +256,7 @@ else if(t.dataset.f==="lh")d.lh=t.value===""?null:+t.value;
 else d[t.dataset.f]=t.value;
 dirty[k]=1;save();render()};
 tb.onclick=function(e){var t=e.target,a=t.dataset.a;if(!a)return;var k=t.dataset.k,d=S.days[k]||(S.days[k]=getDay(k));
-if(a==="add")d.p.push(["",""]);else d.p.splice(+t.dataset.j,1);
+if(a==="ot")d.t="w";else if(a==="add")d.p.push(["",""]);else d.p.splice(+t.dataset.j,1);
 dirty[k]=1;save();render()}}
 load();
 var n=new Date();cur=n.getFullYear()+"-"+pad(n.getMonth()+1);
