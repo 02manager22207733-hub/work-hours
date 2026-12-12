@@ -72,6 +72,9 @@ textarea{width:100%;min-height:70px}
 <label>到職日<input type="date" id="hire"></label>
 <label>時薪（元）<input type="number" id="rate" min="0" step="0.1"></label>
 <label>每日標準時數<input type="number" id="hpd" min="1" max="24" step="0.5"></label>
+<label>預設上班時間<input type="time" id="dfs"></label>
+<label>預設下班時間<input type="time" id="dfe"></label>
+<label>預設時間起算日（空白＝從你更新到新版那天）<input type="date" id="dff"></label>
 </div></div>
 <div class="card"><h2>假日倍率</h2>
 <label>每行一筆：日期 倍率，例如 2026-12-25 1.5
@@ -132,14 +135,14 @@ async function sync(){
 if(!ok()){stat("未設定雲端同步");return}
 if(busy)return;busy=true;stat("同步中…");
 try{await pull();syncLock();if(Object.keys(dirty).length||sd||sha===null)await push();
-fillSet();render();var n=new Date();stat("已同步 "+pad(n.getHours())+":"+pad(n.getMinutes()))}
+fillSet();if(!(document.activeElement&&document.activeElement.type==="time"))render();var n=new Date();stat("已同步 "+pad(n.getHours())+":"+pad(n.getMinutes()))}
 catch(e){stat("同步失敗："+e.message,1)}
 busy=false}
 function loadX(cb){if(window.XLSX)return cb();var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=cb;s.onerror=function(){stat("無法載入 Excel 元件，請確認網路連線",1)};document.head.appendChild(s)}
 //EXPORT_START
 function exportX(mode){
 var Y0=+cur.slice(0,4),M=+cur.slice(5,7),hl=hols(),rate=+S.set.rate||0,hpd=+S.set.hpd||8,TN={w:"上班",r:"休",l:"年假"},whole=mode!=="m",ys=[Y0];
-if(mode==="all"){var o={};Object.keys(S.days).forEach(function(k){o[k.slice(0,4)]=1});ys=Object.keys(o).map(Number).sort();if(!ys.length)ys=[Y0]}
+if(mode==="all"){var o={};Object.keys(S.days).forEach(function(k){o[k.slice(0,4)]=1});o[new Date().getFullYear()]=1;ys=Object.keys(o).map(Number).sort();if(!ys.length)ys=[Y0]}
 var detail=[["日期","星期","類型","時段","時數（小時）","倍率","計薪時數","預估薪資","備註"]];
 var sum=[["月份","上班天數","總工時（小時）","計薪時數","預估薪資"]];
 var ysum=[["年度","上班天數","總工時（小時）","計薪時數","預估薪資"]];
@@ -149,7 +152,7 @@ var ms=whole?[1,2,3,4,5,6,7,8,9,10,11,12]:[M],T=[0,0,0];
 ms.forEach(function(m){
 var n=new Date(Y,m,0).getDate(),dd=0,tm=0,tw=0,cnt=0;
 for(var i=1;i<=n;i++){
-var k=Y+"-"+pad(m)+"-"+pad(i),d=getDay(k),has=!!S.days[k]&&(dayMin(d)>0||d.t!=="w"||d.n);
+var k=Y+"-"+pad(m)+"-"+pad(i),d=getDay(k),has=dayMin(d)>0||(!!S.days[k]&&(d.t!=="w"||d.n));
 if(whole&&!has)continue;
 cnt++;
 var mm=dayMin(d),mult=d.m==="a"?(hl[k]||1):+d.m,w=mm*mult;
@@ -172,6 +175,8 @@ sh.forEach(function(a){var ws=XLSX.utils.aoa_to_sheet(a[1]);ws["!cols"]=a[2].map
 XLSX.writeFile(wb,"工時_"+(mode==="all"?"歷年":whole?Y0:cur)+".xlsx")}
 //EXPORT_END
 var CAL={},CL={};
+function tdy(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function dfOK(k){var f=S.set.df||localStorage.getItem("wh_df")||"9999";return k>=f&&k<=tdy()}
 function isOff(k){var c=CAL[k];if(c)return !!c[0];var w=new Date(k+"T00:00:00").getDay();return w===0||w===6}
 function lbl(k){var c=CAL[k];return c&&c[1]?'<div class="hl'+(c[0]?"":" mk")+'">'+esc(c[1])+"</div>":""}
 function rc(k,wd){var c=CAL[k];return c&&c[0]&&c[1]?"hd":(wd===0||wd===6?"we":"")}
@@ -186,7 +191,7 @@ async function hp(pw,s){var b=await crypto.subtle.digest("SHA-256",new TextEncod
 function gate(){var L=lockInfo(),v=(location.hash||"").slice(1),need=!!L&&!unl()&&(L.sc==="all"||v==="set"),e=document.getElementById("lock");e.hidden=!need;if(need)setTimeout(function(){document.getElementById("lk").focus()},50)}
 function show(){var v=(location.hash||"").slice(1);if(["entry","set","leave"].indexOf(v)<0)v="home";["home","entry","set","leave"].forEach(function(x){document.getElementById("v_"+x).hidden=x!==v});document.getElementById("mnav").hidden=v==="set"||v==="leave";window.scrollTo(0,0);gate()}
 function sched(){if(!ok())return;clearTimeout(tm);tm=setTimeout(sync,1500)}
-function fillSet(){var g=function(i){return document.getElementById(i)};g("hire").value=S.set.hire||"";g("rate").value=S.set.rate||"";g("hpd").value=S.set.hpd||8;g("hol").value=S.set.hol||"";g("note").value=S.set.note||""}
+function fillSet(){var g=function(i){return document.getElementById(i)};g("hire").value=S.set.hire||"";g("rate").value=S.set.rate||"";g("hpd").value=S.set.hpd||8;g("hol").value=S.set.hol||"";g("note").value=S.set.note||"";g("dfs").value=S.set.defS||"08:00";g("dfe").value=S.set.defE||"18:00";g("dff").value=S.set.df||""}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
 if(!S)S={set:{hire:"",rate:"",hpd:8,hol:"",ov:{}},days:{}};
 S.set.ov=S.set.ov||{}}
@@ -196,7 +201,7 @@ function hm(m){m=Math.round(m);return Math.floor(m/60)+":"+pad(m%60)}
 function mins(t){var a=t.split(":");return +a[0]*60+ +a[1]}
 function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function hols(){var o={};(S.set.hol||"").split("\n").forEach(function(l){var m=l.trim().match(/^(\d{4}-\d{2}-\d{2})\s+([\d.]+)/);if(m)o[m[1]]=+m[2]});return o}
-function getDay(k){return S.days[k]||{t:isOff(k)?"r":"w",p:[["",""]],m:"a",n:"",lh:null}}
+function getDay(k){var t=isOff(k)?"r":"w",p=[["",""]];if(t==="w"&&dfOK(k))p=[[S.set.defS||"08:00",S.set.defE||"18:00"]];return S.days[k]||{t:t,p:p,m:"a",n:"",lh:null}}
 function dayMin(d){if(d.t!=="w")return 0;var s=0;d.p.forEach(function(p){if(p[0]&&p[1]){var x=mins(p[1])-mins(p[0]);if(x<0)x+=1440;s+=x}});return s}
 function entitle(Y){
 if(S.set.ov[Y]!=null&&S.set.ov[Y]!=="")return +S.set.ov[Y];
@@ -244,8 +249,8 @@ document.getElementById("leave").innerHTML="<b>"+Y+" 年假</b> <span class='mut
 document.getElementById("ov").onchange=function(){S.set.ov[Y]=this.value;sd=1;save();render()}}
 function bind(){
 var $=function(i){return document.getElementById(i)};
-$("hire").value=S.set.hire;$("rate").value=S.set.rate;$("hpd").value=S.set.hpd;$("hol").value=S.set.hol;$("note").value=S.set.note||"";
-[["hire","hire"],["rate","rate"],["hpd","hpd"],["hol","hol"],["note","note"]].forEach(function(a){$(a[0]).onchange=function(){S.set[a[1]]=this.value;sd=1;save();render()}});
+$("hire").value=S.set.hire;$("rate").value=S.set.rate;$("hpd").value=S.set.hpd;$("hol").value=S.set.hol;$("note").value=S.set.note||"";$("dfs").value=S.set.defS||"08:00";$("dfe").value=S.set.defE||"18:00";$("dff").value=S.set.df||"";
+[["hire","hire"],["rate","rate"],["hpd","hpd"],["hol","hol"],["note","note"],["dfs","defS"],["dfe","defE"],["dff","df"]].forEach(function(a){$(a[0]).onchange=function(){S.set[a[1]]=this.value;sd=1;save();render()}});
 $("mon").value=cur;
 $("mon").onchange=function(){if(this.value){cur=this.value;render()}};
 function shift(x){var Y=+cur.slice(0,4),M=+cur.slice(5,7)+x;var d=new Date(Y,M-1,1);cur=d.getFullYear()+"-"+pad(d.getMonth()+1);$("mon").value=cur;render()}
@@ -268,16 +273,18 @@ $("pwdel").onclick=function(){delete S.set.pw;sd=1;save();try{localStorage.remov
 $("hero").src="header.jpg?v="+Date.now();
 show();
 var tb=$("tb");
+var pend=0;tb.addEventListener("focusout",function(e){if(pend&&e.target.type==="time")setTimeout(function(){var a=document.activeElement;if(!(a&&a.type==="time")){pend=0;render()}},250)});
 tb.onchange=function(e){var t=e.target,k=t.dataset.k;if(!k)return;
 var d=S.days[k]||(S.days[k]=getDay(k));
 if(t.dataset.c!=null)d.p[+t.dataset.j][+t.dataset.c]=t.value;
 else if(t.dataset.f==="lh")d.lh=t.value===""?null:+t.value;
 else d[t.dataset.f]=t.value;
-dirty[k]=1;save();render()};
+dirty[k]=1;save();if(t.dataset.c!=null){pend=1;return}render()};
 tb.onclick=function(e){var t=e.target,a=t.dataset.a;if(!a)return;var k=t.dataset.k,d=S.days[k]||(S.days[k]=getDay(k));
 if(a==="ot")d.t="w";else if(a==="add")d.p.push(["",""]);else d.p.splice(+t.dataset.j,1);
 dirty[k]=1;save();render()}}
 load();
+try{if(!localStorage.getItem("wh_df"))localStorage.setItem("wh_df",tdy())}catch(e){}
 var n=new Date();cur=n.getFullYear()+"-"+pad(n.getMonth()+1);
 bind();render();
 var G=function(i){return document.getElementById(i)};
