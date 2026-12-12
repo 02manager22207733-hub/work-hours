@@ -3,11 +3,16 @@
 <head>
 <meta charset="utf-8">
 <title>工作時間計算表</title>
+<meta name="theme-color" content="#ff6f4d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="工時表">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--tx:#1f2328;--mut:#6b7280;--bd:#e0ded6;--ac:#2f6f5e;--ac2:#e6f0ec;--we:#faf3e3;--hd:#fbe9e6;--bad:#b4402f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151716;--card:#1e2120;--tx:#e8e8e3;--mut:#9aa09b;--bd:#343836;--ac:#6fc2a8;--ac2:#243a33;--we:#2b2820;--hd:#3a2623;--bad:#e58a7a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#151716;--card:#1e2120;--tx:#e8e8e3;--mut:#9aa09b;--bd:#343836;--ac:#6fc2a8;--ac2:#243a33;--we:#2b2820;--hd:#3a2623;--bad:#e58a7a;color-scheme:dark}
+:root{--bg:#fff6e8;--card:#fff;--tx:#1f2328;--mut:#6b7280;--bd:#f3dfc4;--ac:#ff6f4d;--ac2:#ffe7de;--s1:#ffe7a3;--s2:#c8efe2;--s3:#ffd3df;--m1:#ffd9b8;--m2:#cfe8ff;--m3:#d8f5c6;--stx:#3b2f1e;--we:#faf3e3;--hd:#fbe9e6;--bad:#b4402f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1626;--card:#2a2238;--tx:#e8e8e3;--mut:#9aa09b;--bd:#443a5c;--ac:#ff9a7a;--ac2:#3b2a3f;--s1:#5a4a1f;--s2:#1f4a3f;--s3:#5a2a3c;--m1:#5b3a22;--m2:#1f3b57;--m3:#2c4a22;--stx:#fff;--we:#2b2820;--hd:#3a2623;--bad:#e58a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1626;--card:#2a2238;--tx:#e8e8e3;--mut:#9aa09b;--bd:#443a5c;--ac:#ff9a7a;--ac2:#3b2a3f;--s1:#5a4a1f;--s2:#1f4a3f;--s3:#5a2a3c;--m1:#5b3a22;--m2:#1f3b57;--m3:#2c4a22;--stx:#fff;--we:#2b2820;--hd:#3a2623;--bad:#e58a7a;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 main{max-width:980px;margin:0 auto;padding:16px}
@@ -37,12 +42,23 @@ h2{font-size:15px;margin:0 0 8px}.bk{margin-bottom:8px}.stats.big .stat b{font-s
 #lock{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#lock[hidden]{display:none}
 .big{font-variant-numeric:tabular-nums;font-weight:600}
 textarea{width:100%;min-height:70px}
+
+h1{font-size:25px;background:linear-gradient(90deg,#ff6f4d,#ffb100);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{border-radius:18px;box-shadow:0 3px 10px rgba(255,140,80,.12)}
+button,input,select,textarea{border-radius:12px}
+button.p{background:var(--ac);border-color:var(--ac)}
+.stat{background:var(--s1);color:var(--stx);border-radius:16px}.stat:nth-child(3n+2){background:var(--s2)}.stat:nth-child(3n){background:var(--s3)}
+.stat b{color:inherit;white-space:nowrap}.stat span{color:inherit;opacity:.7;white-space:nowrap}
+.stats.big{grid-template-columns:1fr 1.5fr}
+.menu button{border:none;border-radius:20px;box-shadow:0 3px 8px rgba(0,0,0,.08);font-weight:600}
+.menu button:nth-child(1){background:var(--m1)}.menu button:nth-child(2){background:var(--m2)}.menu button:nth-child(3){background:var(--m3)}
+.menu button:active{transform:scale(.98)}
 </style>
 </head>
 <body>
 <div id="lock" hidden><h2>請輸入密碼</h2><input type="password" id="lk" autocomplete="current-password"><button class="p" id="lkb">解鎖</button><div class="mut" id="lkm"></div><button data-go="">回首頁</button></div>
 <main>
-<h1>工作時間計算表</h1>
+<h1>⏰ 工作時間計算表</h1>
 <div class="mut" id="sync" style="margin:-6px 0 10px"></div>
 <div class="card row" id="mnav" style="justify-content:center"><button id="prev">‹ 上月</button><input type="month" id="mon"><button id="next">下月 ›</button></div>
 
@@ -135,7 +151,7 @@ async function sync(){
 if(!ok()){stat("未設定雲端同步");return}
 if(busy)return;busy=true;stat("同步中…");
 try{await pull();syncLock();if(Object.keys(dirty).length||sd||sha===null)await push();
-fillSet();if(!(document.activeElement&&document.activeElement.type==="time"))render();var n=new Date();stat("已同步 "+pad(n.getHours())+":"+pad(n.getMinutes()))}
+fillSet();render();var n=new Date();stat("已同步 "+pad(n.getHours())+":"+pad(n.getMinutes()))}
 catch(e){stat("同步失敗："+e.message,1)}
 busy=false}
 function loadX(cb){if(window.XLSX)return cb();var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=cb;s.onerror=function(){stat("無法載入 Excel 元件，請確認網路連線",1)};document.head.appendChild(s)}
@@ -177,6 +193,7 @@ XLSX.writeFile(wb,"工時_"+(mode==="all"?"歷年":whole?Y0:cur)+".xlsx")}
 var CAL={},CL={};
 function tdy(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function dfOK(k){var f=S.set.df||localStorage.getItem("wh_df")||"9999";return k>=f&&k<=tdy()}
+var tpick=0;function tact(){return Date.now()-tpick<15000||!!(document.activeElement&&document.activeElement.type==="time")}
 function isOff(k){var c=CAL[k];if(c)return !!c[0];var w=new Date(k+"T00:00:00").getDay();return w===0||w===6}
 function lbl(k){var c=CAL[k];return c&&c[1]?'<div class="hl'+(c[0]?"":" mk")+'">'+esc(c[1])+"</div>":""}
 function rc(k,wd){var c=CAL[k];return c&&c[0]&&c[1]?"hd":(wd===0||wd===6?"we":"")}
@@ -209,9 +226,9 @@ var h=new Date(S.set.hire);if(isNaN(h))return 0;var y=Y-h.getFullYear();
 if(y<0)return 0;
 if(y===0){var e=new Date(h);e.setMonth(e.getMonth()+6);return e<=new Date(Y,11,31)?3:0}
 if(y>=10)return Math.min(30,15+y-10);if(y>=5)return 15;if(y>=3)return 14;if(y===2)return 10;return 7}
-function render(){
+function render(keep){
 var hl=hols(),Y=+cur.slice(0,4),M=+cur.slice(5,7),n=new Date(Y,M,0).getDate(),rate=+S.set.rate||0,hpd=+S.set.hpd||8;
-needCal(Y);var rows="",tot=0,wt=0,days=0,lv=0;
+needCal(Y);var rows="",hu={},tot=0,wt=0,days=0,lv=0;
 for(var i=1;i<=n;i++){
 var k=cur+"-"+pad(i),dt=new Date(Y,M-1,i),wd=dt.getDay(),d=getDay(k);
 var mult=d.m==="a"?(hl[k]||1):+d.m,mm=dayMin(d);
@@ -224,19 +241,19 @@ else if(d.t==="l"){cell='<label style="flex-direction:row;align-items:center">�
 else cell='<span class="mut">休息</span> <button data-a="ot" data-k="'+k+'">＋ 加班</button>';
 function opt(v,l,c){return'<option value="'+v+'"'+(c===v?" selected":"")+">"+l+"</option>"}
 var autoLbl="依設定"+(hl[k]?"（"+hl[k]+"）":"");
-rows+='<tr class="'+rc(k,wd)+'"><td class="big">'+pad(M)+"/"+pad(i)+" <span class='mut'>"+WD[wd]+"</span>"+lbl(k)+(d.t==="w"&&mm>0&&isOff(k)?'<div class="hl">加班</div>':"")+"</td><td>"+cell+"</td>"
+var hc=(d.t==="w"&&mm?hm(mm)+'<div class="mut">'+(mm/60).toFixed(2)+"</div>":"");hu[k]=hc;rows+='<tr class="'+rc(k,wd)+'"><td class="big">'+pad(M)+"/"+pad(i)+" <span class='mut'>"+WD[wd]+"</span>"+lbl(k)+(d.t==="w"&&mm>0&&isOff(k)?'<div class="hl">加班</div>':"")+"</td><td>"+cell+"</td>"
 +'<td><select data-k="'+k+'" data-f="t">'+opt("w","上班",d.t)+opt("r","休",d.t)+opt("l","年假",d.t)+"</select></td>"
 +'<td><select data-k="'+k+'" data-f="m">'+opt("a",autoLbl,d.m)+opt("1","1 倍",d.m)+opt("1.25","1.25 倍",d.m)+opt("1.5","1.5 倍",d.m)+"</select></td>"
-+'<td class="big">'+(d.t==="w"&&mm?hm(mm)+'<div class="mut">'+(mm/60).toFixed(2)+"</div>":"")+"</td>"
++'<td class="big" id="h_'+k+'">'+hc+"</td>"
 +'<td><input data-k="'+k+'" data-f="n" value="'+esc(d.n)+'" style="width:100%;min-width:90px"></td></tr>'}
-document.getElementById("tb").innerHTML=rows;
+if(keep||tact()){Object.keys(hu).forEach(function(k){var e=document.getElementById("h_"+k);if(e)e.innerHTML=hu[k]})}else document.getElementById("tb").innerHTML=rows;
 var pay=Math.round(wt/60*rate);
 document.getElementById("stats").innerHTML=
-st("本月上班天數",days+" 天")+st("總工時",hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）")+"";
+st("本月上班天數",days+" 天")+st("總工時",(tot/60).toFixed(2)+" 小時",hm(tot))+"";
 document.getElementById("esum").innerHTML=st("本月薪水",rate?pay.toLocaleString()+" 元":"請先設定時薪")+st("計薪時數",(wt/60).toFixed(2)+" 小時");
 window._sum="【"+cur+" 工時摘要】\n上班天數："+days+" 天\n總工時："+hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）\n計薪時數："+(wt/60).toFixed(2)+" 小時\n預估薪資："+pay+" 元\n本月年假："+lv+" 小時";
 leave(Y,hpd,rate)}
-function st(a,b){return'<div class="stat"><b>'+b+"</b><span>"+a+"</span></div>"}
+function st(a,b,c){return'<div class="stat"><b>'+b+"</b><span>"+a+(c?" · "+c:"")+"</span></div>"}
 function leave(Y,hpd,rate){document.getElementById("yl").textContent=Y+" 年";
 var days=entitle(Y),hrs=days*hpd,used=0;
 Object.keys(S.days).forEach(function(k){if(k.slice(0,4)==Y&&S.days[k].t==="l")used+=(S.days[k].lh==null?hpd:+S.days[k].lh)});
@@ -273,13 +290,13 @@ $("pwdel").onclick=function(){delete S.set.pw;sd=1;save();try{localStorage.remov
 $("hero").src="header.jpg?v="+Date.now();
 show();
 var tb=$("tb");
-var pend=0;tb.addEventListener("focusout",function(e){if(pend&&e.target.type==="time")setTimeout(function(){var a=document.activeElement;if(!(a&&a.type==="time")){pend=0;render()}},250)});
+tb.addEventListener("focusin",function(e){if(e.target.type==="time")tpick=Date.now()});tb.addEventListener("input",function(e){if(e.target.type==="time")tpick=Date.now()});
 tb.onchange=function(e){var t=e.target,k=t.dataset.k;if(!k)return;
 var d=S.days[k]||(S.days[k]=getDay(k));
 if(t.dataset.c!=null)d.p[+t.dataset.j][+t.dataset.c]=t.value;
 else if(t.dataset.f==="lh")d.lh=t.value===""?null:+t.value;
 else d[t.dataset.f]=t.value;
-dirty[k]=1;save();if(t.dataset.c!=null){pend=1;return}render()};
+dirty[k]=1;save();if(t.dataset.c!=null){tpick=Date.now();render(true);return}render()};
 tb.onclick=function(e){var t=e.target,a=t.dataset.a;if(!a)return;var k=t.dataset.k,d=S.days[k]||(S.days[k]=getDay(k));
 if(a==="ot")d.t="w";else if(a==="add")d.p.push(["",""]);else d.p.splice(+t.dataset.j,1);
 dirty[k]=1;save();render()}}
