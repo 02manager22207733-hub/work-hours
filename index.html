@@ -53,10 +53,46 @@ button.p{background:var(--ac);border-color:var(--ac)}
 .menu button{border:none;border-radius:20px;box-shadow:0 3px 8px rgba(0,0,0,.08);font-weight:600}
 .menu button:nth-child(1){background:var(--m1)}.menu button:nth-child(2){background:var(--m2)}.menu button:nth-child(3){background:var(--m3)}
 .menu button:active{transform:scale(.98)}
+
+main{padding-bottom:100px}
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--bd);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -3px 12px rgba(255,140,80,.15)}
+#bar button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mut);padding:4px 0}
+#bar button b{font-size:21px;line-height:1.1;font-weight:400}
+#bar button.on{color:var(--ac);font-weight:700}
+
+#lock svg *{transform-box:fill-box;transform-origin:center}
+.hop{animation:hop 1.3s ease-in-out infinite}.eye{animation:blink 4s infinite}
+.bl{animation:wig 1.3s ease-in-out infinite}.br{animation:wig 1.3s ease-in-out infinite reverse}
+.cd{animation:card 3.2s ease-in-out infinite}.ck{animation:pop 3.2s ease-in-out infinite}
+.tw{animation:tw 1.8s ease-in-out infinite}.t2{animation-delay:.6s}.t3{animation-delay:1.2s}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes wig{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+@keyframes card{0%{transform:translate(50px,-14px) rotate(18deg);opacity:0}25%,85%{transform:none;opacity:1}100%{transform:translate(0,10px);opacity:0}}
+@keyframes pop{0%,40%{transform:scale(0)}52%{transform:scale(1.35)}62%,100%{transform:scale(1)}}
+@keyframes tw{0%,100%{transform:scale(.3);opacity:.3}50%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#lock svg *{animation:none!important}}
 </style>
 </head>
 <body>
-<div id="lock" hidden><h2>請輸入密碼</h2><input type="password" id="lk" autocomplete="current-password"><button class="p" id="lkb">解鎖</button><div class="mut" id="lkm"></div><button data-go="">回首頁</button></div>
+<div id="lock" hidden><svg viewBox="0 0 220 200" width="220" height="200" aria-hidden="true">
+<g transform="translate(30 60)"><path class="tw" d="M0-8L2-2 8 0 2 2 0 8-2 2-8 0-2-2Z" fill="#ffd166"/></g>
+<g transform="translate(200 40)"><path class="tw t2" d="M0-8L2-2 8 0 2 2 0 8-2 2-8 0-2-2Z" fill="#ff9ebb"/></g>
+<g transform="translate(18 150)"><path class="tw t3" d="M0-8L2-2 8 0 2 2 0 8-2 2-8 0-2-2Z" fill="#ffd166"/></g>
+<g class="hop">
+<g class="bl"><circle cx="56" cy="54" r="17" fill="#ffd166"/></g><g class="br"><circle cx="124" cy="54" r="17" fill="#ffd166"/></g>
+<circle cx="90" cy="112" r="60" fill="#ff6f4d"/><circle cx="90" cy="112" r="49" fill="#fff6e8"/>
+<path d="M90 70v6M90 148v6M48 112h6M126 112h6" stroke="#ff6f4d" stroke-width="3" stroke-linecap="round"/>
+<ellipse class="eye" cx="74" cy="104" rx="5" ry="7" fill="#4a3428"/><ellipse class="eye" cx="106" cy="104" rx="5" ry="7" fill="#4a3428"/>
+<circle cx="63" cy="120" r="6" fill="#ffb3a3"/><circle cx="117" cy="120" r="6" fill="#ffb3a3"/>
+<path d="M80 121q10 10 20 0" fill="none" stroke="#4a3428" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="72" cy="174" rx="12" ry="7" fill="#e85d3c"/><ellipse cx="108" cy="174" rx="12" ry="7" fill="#e85d3c"/>
+<path d="M146 116l16 8" stroke="#ff6f4d" stroke-width="8" stroke-linecap="round"/>
+</g>
+<g class="cd"><rect x="158" y="92" width="44" height="58" rx="6" fill="#fff" stroke="#ffb703" stroke-width="3"/><rect x="158" y="92" width="44" height="13" rx="6" fill="#ffb703"/><path d="M166 140h28M166 148h18" stroke="#e5d9c6" stroke-width="3" stroke-linecap="round"/>
+<g class="ck"><circle cx="180" cy="123" r="13" fill="#3bb273"/><path d="M173 123l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+</svg>
+<h2 id="lkt">請輸入密碼</h2><input type="password" id="lk" autocomplete="current-password"><button class="p" id="lkb">解鎖</button><div class="mut" id="lkm"></div><button id="lkh" hidden>取消</button></div>
 <main>
 <h1>⏰ 工作時間計算表</h1>
 <div class="mut" id="sync" style="margin:-6px 0 10px"></div>
@@ -65,15 +101,9 @@ button.p{background:var(--ac);border-color:var(--ac)}
 <section id="v_home">
 <img id="hero" alt="" style="display:block;max-width:100%;max-height:300px;height:auto;margin:0 auto 12px;border-radius:12px" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='header.png?v='+Date.now()}else this.style.display='none'">
 <div class="stats big" id="stats"></div>
-<div class="menu">
-<button data-go="set">⚙️ 設定</button>
-<button data-go="entry">🕘 輸入上班時數</button>
-<button data-go="leave">🏖️ 年假</button>
-</div>
 </section>
 
 <section id="v_entry" hidden>
-<button class="bk" data-go="">‹ 返回</button>
 <div class="stats big" id="esum" style="margin-bottom:10px"></div>
 <div class="card wrap"><table>
 <thead><tr><th>日期</th><th>上下班時段</th><th>類型</th><th>倍率</th><th>時數</th><th>備註</th></tr></thead>
@@ -83,7 +113,6 @@ button.p{background:var(--ac);border-color:var(--ac)}
 </section>
 
 <section id="v_set" hidden>
-<button class="bk" data-go="">‹ 返回</button>
 <div class="card"><h2>基本設定</h2><div class="row">
 <label>到職日<input type="date" id="hire"></label>
 <label>時薪（元）<input type="number" id="rate" min="0" step="0.1"></label>
@@ -97,15 +126,10 @@ button.p{background:var(--ac);border-color:var(--ac)}
 <textarea id="hol" placeholder="2026-02-17 1.5&#10;2026-02-28 1.25"></textarea></label></div>
 <div class="card"><h2>特殊備註</h2>
 <textarea id="note" placeholder="例如：年假換薪於每年 12 月統一發"></textarea></div>
-<div class="card"><h2>雲端同步（GitHub）</h2>
-<div class="row">
-<label>GitHub 帳號<input id="g_o" autocapitalize="none" autocomplete="off"></label>
-<label>私人儲存庫名稱<input id="g_r" autocapitalize="none" autocomplete="off"></label>
-<label>資料檔路徑<input id="g_p" placeholder="data.json" autocapitalize="none"></label>
-<label>存取權杖<input id="g_t" type="password" autocomplete="off"></label>
-</div>
-<div class="row" style="margin-top:10px"><button class="p" id="g_s">儲存並同步</button></div>
-<p class="mut">權杖只存在這台裝置的瀏覽器，不會寫進頁面或儲存庫。</p></div>
+<div class="card"><h2>備份與還原（存在這支手機）</h2>
+<p class="mut" style="margin:0 0 10px">資料只存在這支手機，不會上傳到網路。換手機、清除瀏覽資料前請先備份。</p>
+<div class="row"><button class="p" id="bk">💾 備份到手機</button><button id="rsb">📂 從手機還原</button><input type="file" id="rs" hidden></div>
+<div class="mut" id="bkmsg" style="margin-top:8px"></div></div>
 <div class="card"><h2>密碼鎖</h2><div class="row">
 <label>新密碼<input type="password" id="pw1" autocomplete="new-password"></label>
 <label>需要密碼的時機<select id="pws"><option value="all">開啟網頁時</option><option value="set">只有開啟設定時</option></select></label>
@@ -116,11 +140,12 @@ button.p{background:var(--ac);border-color:var(--ac)}
 </section>
 
 <section id="v_leave" hidden>
-<div class="row" style="justify-content:space-between;margin-bottom:8px"><button class="bk" data-go="">‹ 返回</button><div class="row"><button id="yp">‹</button><b id="yl"></b><button id="yn">›</button></div></div>
+<div class="row" style="justify-content:center;margin-bottom:8px"><div class="row"><button id="yp">‹</button><b id="yl"></b><button id="yn">›</button></div></div>
 <div class="card" id="leave"></div>
 </section>
-<p class="mut">資料存在這台裝置的瀏覽器；設定雲端同步後會自動備份到你的 GitHub 私人儲存庫。午休不扣除，跨午夜的時段會自動加 24 小時。</p>
+<p class="mut">資料只存在這支手機的瀏覽器裡，請定期到「設定」做備份。午休不扣除，跨午夜的時段會自動加 24 小時。</p>
 </main>
+<nav id="bar"><button data-go="" data-v="home"><b>🏠</b>首頁</button><button data-go="entry" data-v="entry"><b>🕘</b>輸入時數</button><button data-go="leave" data-v="leave"><b>🏖️</b>年假</button><button data-go="set" data-v="set"><b>⚙️</b>設定</button><button id="lockb"><b>🔒</b>鎖定</button></nav>
 <script>
 (function(){
 var KEY="workhours_v1",S,cur;
@@ -128,7 +153,7 @@ var WD=["日","一","二","三","四","五","六"];
 
 var KC="workhours_cfg",C={owner:"",repo:"",path:"data.json",token:""},sha=null,dirty={},sd=0,tm=null,busy=false;
 try{C=Object.assign(C,JSON.parse(localStorage.getItem(KC)))}catch(e){}
-function ok(){return C.owner&&C.repo&&C.token}
+function ok(){return false}
 function stat(t,bad){var e=document.getElementById("sync");if(e){e.textContent=t;e.style.color=bad?"var(--bad)":""}}
 function b64e(s){var b=new TextEncoder().encode(s),r="";b.forEach(function(c){r+=String.fromCharCode(c)});return btoa(r)}
 function b64d(s){var r=atob(s.replace(/\n/g,"")),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return new TextDecoder().decode(a)}
@@ -193,6 +218,20 @@ XLSX.writeFile(wb,"工時_"+(mode==="all"?"歷年":whole?Y0:cur)+".xlsx")}
 var CAL={},CL={};
 function tdy(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function dfOK(k){var f=S.set.df||localStorage.getItem("wh_df")||"9999";return k>=f&&k<=tdy()}
+var lockNow=0,setupMode=0;
+function lkMode(){document.getElementById("lkt").textContent=setupMode?"請設定一組新密碼":"請輸入密碼";document.getElementById("lkb").textContent=setupMode?"設定並鎖定":"解鎖";document.getElementById("lkh").hidden=!setupMode}
+function bkStat(){var d=null;try{d=localStorage.getItem("wh_bk")}catch(e){}stat("上次備份："+(d||"尚未備份，請到設定備份"),!d)}
+function bkFile(){var txt=JSON.stringify({v:1,saved:new Date().toISOString(),set:S.set,days:S.days}),name="工時備份_"+tdy()+".json";
+function done(){try{localStorage.setItem("wh_bk",tdy())}catch(e){}bkStat();document.getElementById("bkmsg").textContent="已備份，共 "+Object.keys(S.days).length+" 天的資料"}
+function dl(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);done()}
+try{var f=new File([txt],name,{type:"application/json"});
+if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(done).catch(function(e){if(!e||e.name!=="AbortError")dl()});return}}catch(e){}
+dl()}
+function restoreFile(file){var r=new FileReader(),m=document.getElementById("bkmsg");
+r.onload=function(){try{var o=JSON.parse(r.result);if(!o||typeof o.days!=="object"||!o.days)throw 0;var n=Object.keys(o.days).length;
+if(!confirm("備份檔裡有 "+n+" 天的資料。還原後會取代這支手機目前的資料，確定嗎？"))return;
+S={set:Object.assign({ov:{}},o.set||{}),days:o.days};S.set.ov=S.set.ov||{};save();syncLock();fillSet();render();gate();m.textContent="已還原 "+n+" 天的資料"}catch(e){m.textContent="這個檔案不是正確的備份檔"}
+document.getElementById("rs").value=""};r.readAsText(file)}
 var tpick=0;function tact(){return Date.now()-tpick<15000||!!(document.activeElement&&document.activeElement.type==="time")}
 function isOff(k){var c=CAL[k];if(c)return !!c[0];var w=new Date(k+"T00:00:00").getDay();return w===0||w===6}
 function lbl(k){var c=CAL[k];return c&&c[1]?'<div class="hl'+(c[0]?"":" mk")+'">'+esc(c[1])+"</div>":""}
@@ -205,8 +244,8 @@ function lockInfo(){try{return JSON.parse(localStorage.getItem("wh_lock"))}catch
 function unl(){try{return sessionStorage.getItem("wh_ok")==="1"}catch(e){return false}}
 function syncLock(){try{if(S.set.pw)localStorage.setItem("wh_lock",JSON.stringify(S.set.pw));else localStorage.removeItem("wh_lock")}catch(e){}}
 async function hp(pw,s){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s+pw));return Array.from(new Uint8Array(b)).map(function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
-function gate(){var L=lockInfo(),v=(location.hash||"").slice(1),need=!!L&&!unl()&&(L.sc==="all"||v==="set"),e=document.getElementById("lock");e.hidden=!need;if(need)setTimeout(function(){document.getElementById("lk").focus()},50)}
-function show(){var v=(location.hash||"").slice(1);if(["entry","set","leave"].indexOf(v)<0)v="home";["home","entry","set","leave"].forEach(function(x){document.getElementById("v_"+x).hidden=x!==v});document.getElementById("mnav").hidden=v==="set"||v==="leave";window.scrollTo(0,0);gate()}
+function gate(){var L=lockInfo(),v=(location.hash||"").slice(1),need=setupMode||(!!L&&!unl()&&(L.sc==="all"||v==="set"||lockNow)),e=document.getElementById("lock");e.hidden=!need;if(need)setTimeout(function(){document.getElementById("lk").focus()},50)}
+function show(){var v=(location.hash||"").slice(1);if(["entry","set","leave"].indexOf(v)<0)v="home";["home","entry","set","leave"].forEach(function(x){document.getElementById("v_"+x).hidden=x!==v});document.getElementById("mnav").hidden=v==="set"||v==="leave";document.querySelectorAll("#bar [data-v]").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});window.scrollTo(0,0);gate()}
 function sched(){if(!ok())return;clearTimeout(tm);tm=setTimeout(sync,1500)}
 function fillSet(){var g=function(i){return document.getElementById(i)};g("hire").value=S.set.hire||"";g("rate").value=S.set.rate||"";g("hpd").value=S.set.hpd||8;g("hol").value=S.set.hol||"";g("note").value=S.set.note||"";g("dfs").value=S.set.defS||"08:00";g("dfe").value=S.set.defE||"18:00";g("dff").value=S.set.df||""}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
@@ -280,13 +319,19 @@ document.body.addEventListener("click",function(e){var g=e.target.closest&&e.tar
 window.addEventListener("hashchange",show);
 $("yp").onclick=function(){cur=(+cur.slice(0,4)-1)+cur.slice(4);$("mon").value=cur;render()};
 $("yn").onclick=function(){cur=(+cur.slice(0,4)+1)+cur.slice(4);$("mon").value=cur;render()};
-$("lkb").onclick=async function(){var L=lockInfo();if(!L)return gate();if(await hp($("lk").value,L.s)===L.h){try{sessionStorage.setItem("wh_ok","1")}catch(e){}$("lk").value="";$("lkm").textContent="";gate()}else $("lkm").textContent="密碼錯誤"};
+$("lkb").onclick=async function(){if(setupMode){var pp=$("lk").value;if(!pp){$("lkm").textContent="請輸入密碼";return}var oo={sc:"all",s:Math.random().toString(36).slice(2)+Date.now()};oo.h=await hp(pp,oo.s);S.set.pw=oo;sd=1;save();try{localStorage.setItem("wh_lock",JSON.stringify(oo));sessionStorage.removeItem("wh_ok")}catch(e){}setupMode=0;lockNow=1;$("lk").value="";$("lkm").textContent="";lkMode();gate();return}
+var L=lockInfo();if(!L)return gate();if(await hp($("lk").value,L.s)===L.h){lockNow=0;try{sessionStorage.setItem("wh_ok","1")}catch(e){}$("lk").value="";$("lkm").textContent="";gate()}else $("lkm").textContent="密碼錯誤"};
 $("lk").onkeydown=function(e){if(e.key==="Enter")$("lkb").click()};
 $("pws").value=(lockInfo()||{}).sc||"all";
 $("pwsave").onclick=async function(){var p=$("pw1").value,L=lockInfo(),m=$("pwmsg");if(!p&&!L){m.textContent="請先輸入密碼";return}
 var o=L||{};o.sc=$("pws").value;if(p){o.s=Math.random().toString(36).slice(2)+Date.now();o.h=await hp(p,o.s)}
 S.set.pw=o;sd=1;save();try{localStorage.setItem("wh_lock",JSON.stringify(o));sessionStorage.setItem("wh_ok","1")}catch(e){}$("pw1").value="";m.textContent="已儲存"};
 $("pwdel").onclick=function(){delete S.set.pw;sd=1;save();try{localStorage.removeItem("wh_lock")}catch(e){}$("pwmsg").textContent="已移除密碼"};
+$("bk").onclick=bkFile;
+$("rsb").onclick=function(){$("rs").click()};
+$("rs").onchange=function(){if(this.files[0])restoreFile(this.files[0])};
+$("lockb").onclick=function(){if(!lockInfo()){setupMode=1;lkMode();gate();return}try{sessionStorage.removeItem("wh_ok")}catch(e){}lockNow=1;gate()};
+$("lkh").onclick=function(){lockNow=0;setupMode=0;lkMode();location.hash="";gate()};
 $("hero").src="header.jpg?v="+Date.now();
 show();
 var tb=$("tb");
@@ -304,11 +349,9 @@ load();
 try{if(!localStorage.getItem("wh_df"))localStorage.setItem("wh_df",tdy())}catch(e){}
 var n=new Date();cur=n.getFullYear()+"-"+pad(n.getMonth()+1);
 bind();render();
-var G=function(i){return document.getElementById(i)};
-G("g_o").value=C.owner;G("g_r").value=C.repo;G("g_p").value=C.path;G("g_t").value=C.token;
-G("g_s").onclick=function(){C={owner:G("g_o").value.trim(),repo:G("g_r").value.trim(),path:G("g_p").value.trim()||"data.json",token:G("g_t").value.trim()};try{localStorage.setItem(KC,JSON.stringify(C))}catch(e){}sha=null;sync()};
-document.addEventListener("visibilitychange",function(){if(!document.hidden&&ok())sync()});
-if(ok())sync();else stat("未設定雲端同步");
+try{localStorage.removeItem(KC)}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+bkStat();
 })();
 </script>
 </body>
